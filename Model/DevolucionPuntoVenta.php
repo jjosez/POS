@@ -74,10 +74,42 @@ class DevolucionPuntoVenta extends ModelClass
 
     public function setAsCompleted(): bool
     {
-        $this->estado = self::STATUS_COMPLETED;
-        $this->fechacompletado = Tools::date();
-        $this->horacompletado = Tools::hour();
+        if (empty($this->iddevolucion) || !$this->isOpen()) {
+            return false;
+        }
 
-        return $this->save();
+        $completedDate = Tools::date();
+        $completedTime = Tools::hour();
+        if (!$this->persistCompletion($completedDate, $completedTime)) {
+            return false;
+        }
+
+        $this->estado = self::STATUS_COMPLETED;
+        $this->fechacompletado = $completedDate;
+        $this->horacompletado = $completedTime;
+
+        return true;
+    }
+
+    protected function persistCompletion(string $date, string $time): bool
+    {
+        $updated = static::table()
+            ->whereEq(static::primaryColumn(), $this->iddevolucion)
+            ->whereEq('estado', self::STATUS_OPEN)
+            ->update([
+                'estado' => self::STATUS_COMPLETED,
+                'fechacompletado' => $date,
+                'horacompletado' => $time,
+            ]);
+
+        if (false === $updated) {
+            return false;
+        }
+
+        $stored = static::find($this->iddevolucion);
+        return null !== $stored
+            && self::STATUS_COMPLETED === $stored->estado
+            && !empty($stored->fechacompletado)
+            && !empty($stored->horacompletado);
     }
 }

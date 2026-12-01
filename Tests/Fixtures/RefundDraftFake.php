@@ -6,11 +6,12 @@ use FacturaScripts\Plugins\POS\Model\DevolucionPuntoVenta;
 
 final class RefundDraftFake extends DevolucionPuntoVenta
 {
-    public int $saveCalls = 0;
+    public int $completionCalls = 0;
+    public bool $completionResult = true;
 
-    public function save(): bool
+    protected function persistCompletion(string $date, string $time): bool
     {
-        ++$this->saveCalls;
-        return true;
+        ++$this->completionCalls;
+        return $this->completionResult;
     }
 }
