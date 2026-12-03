@@ -198,6 +198,19 @@ const OrderRefundController = {
         return typeof message === 'string' && message ? message : 'No se pudo cargar la venta.';
     },
 
+    showSaveError(result) {
+        if (Array.isArray(result?.messages) && result.messages.length) {
+            // postRequest already displays messages from valid JSON responses.
+            if (result.status === undefined) Core.showMessages(result);
+            return;
+        }
+
+        EventManager.emit('responseMessages', [{
+            type: 'error',
+            message: result?.message || 'No se pudo guardar la devolución.'
+        }]);
+    },
+
     applyOrderData(data, fallbackOrder = {}, draftId = null) {
         if (!data?.doc || !Array.isArray(data?.lines)) {
             this.currentData = null;
@@ -467,6 +480,8 @@ const OrderRefundController = {
                 ReturnSaleView.hide();
                 ReturnSaleView.endSession();
                 EventManager.emit('event:order:completed', result);
+            } else {
+                this.showSaveError(result);
             }
         } finally {
             MainView.hideLoading();
@@ -498,6 +513,8 @@ const OrderRefundController = {
                 ReturnSaleView.hide();
                 ReturnSaleView.endSession();
                 EventManager.emit('event:order:completed', result);
+            } else {
+                this.showSaveError(result);
             }
         } finally {
             MainView.hideLoading();

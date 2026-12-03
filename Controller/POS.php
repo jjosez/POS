@@ -535,16 +535,17 @@ class POS extends BaseController
         }
 
         if (empty($originalCode) || empty($refundLines) || !is_array($refundLines)) {
-            $this->buildResponse(['success' => false]);
+            $this->setErrorResponse(['error' => 'order-refund-failed']);
+            $this->addMessage('order-refund-failed', 'warning');
+            $this->buildResponse();
             return false;
         }
 
         $originalOrder = $this->context->storage()->getOrder($originalCode);
         if (null === $originalOrder) {
-            $this->buildResponse([
-                'success' => false,
-                'message' => 'order-not-found',
-            ]);
+            $this->setErrorResponse(['error' => 'order-not-found']);
+            $this->addMessage('order-not-found', 'warning');
+            $this->buildResponse();
             return false;
         }
 
@@ -575,7 +576,6 @@ class POS extends BaseController
                     empty($draftRows)
                     || !$draft->load($devolucionId)
                     || !$draft->isOpen()
-                    || (int)$draft->idsesion !== (int)$this->session->getSession()->idsesion
                     || (int)$draft->idoperacion_original !== (int)$originalOrder->idoperacion
                 ) {
                     throw InvalidTransactionException::saveError('refund-draft-mismatch');
@@ -618,6 +618,7 @@ class POS extends BaseController
             Tools::log('POS-debug')->error('refund-hook-error', ['%error%' => $e->getMessage()]);
         }
 
+        $this->addMessage('order-refund-saved', 'success');
         $this->setSuccessResponse([
             'code' => $result['document']['idfactura'] ?? $result['document']['idalbaran'] ?? null,
             'model' => $originalOrder->tipodoc,
@@ -639,13 +640,17 @@ class POS extends BaseController
         $lines = is_string($linesRaw) ? json_decode($linesRaw, true) : $linesRaw;
 
         if (empty($originalCode) || empty($lines) || !is_array($lines)) {
-            $this->buildResponse(['success' => false]);
+            $this->setErrorResponse(['error' => 'order-refund-failed']);
+            $this->addMessage('order-refund-failed', 'warning');
+            $this->buildResponse();
             return;
         }
 
         $originalOrder = $this->context->storage()->getOrder($originalCode);
         if (null === $originalOrder) {
-            $this->buildResponse(['success' => false, 'message' => 'order-not-found']);
+            $this->setErrorResponse(['error' => 'order-not-found']);
+            $this->addMessage('order-not-found', 'warning');
+            $this->buildResponse();
             return;
         }
 
@@ -675,7 +680,6 @@ class POS extends BaseController
                     empty($draftRows)
                     || !$draft->load($devolucionId)
                     || !$draft->isOpen()
-                    || (int)$draft->idsesion !== (int)$this->session->getSession()->idsesion
                     || (int)$draft->idoperacion_original !== (int)$originalOrder->idoperacion
                 ) {
                     throw InvalidTransactionException::saveError('refund-draft-mismatch');
@@ -723,7 +727,7 @@ class POS extends BaseController
             return;
         }
 
-        $this->addMessage('order-refund-saved');
+        $this->addMessage('order-refund-saved', 'success');
         $this->setSuccessResponse(['iddevolucion' => $draft->iddevolucion, 'total' => $total]);
         $this->buildResponse();
     }
@@ -743,11 +747,7 @@ class POS extends BaseController
         }
 
         $draft = new DevolucionPuntoVenta();
-        if (
-            !$draft->load($id)
-            || !$draft->isOpen()
-            || (int)$draft->idsesion !== (int)$this->session->getSession()->idsesion
-        ) {
+        if (!$draft->load($id) || !$draft->isOpen()) {
             $this->buildResponse(['success' => false, 'message' => 'draft-not-found']);
             return;
         }
@@ -800,11 +800,7 @@ class POS extends BaseController
         }
 
         $draft = new DevolucionPuntoVenta();
-        if (
-            $draft->load($id)
-            && $draft->isOpen()
-            && (int)$draft->idsesion === (int)$this->session->getSession()->idsesion
-        ) {
+        if ($draft->load($id) && $draft->isOpen()) {
             if (!$draft->delete()) {
                 $this->setErrorResponse(['error' => 'refund-draft-delete-error']);
                 $this->addMessage('transaction-save-error', 'warning');

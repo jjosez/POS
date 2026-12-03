@@ -176,7 +176,7 @@ export function showMessages(response) {
 }
 
 /**
- * Close all messages after 1000ms timeout
+ * Keep alerts visible long enough to read.
  */
 function cleanMessages() {
     let container = getElement("messageListTemplateView");
@@ -191,7 +191,7 @@ function cleanMessages() {
         }
 
         cleanMessages();
-    }, 1000);
+    }, 5000);
 }
 
 /**
